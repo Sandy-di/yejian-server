@@ -70,26 +70,33 @@ sa-token:
   is-log: false
 
 # MinIO
-minio:
-  endpoint: http://localhost:9000
-  access-key: minioadmin
-  secret-key: minioadmin
-  bucket-name: yejian
-
-# 微信小程序
-wx:
-  miniapp:
-    appid: your-appid
-    secret: your-secret
-
-# 腾讯云 TBaaS
-tbaas:
-  secret-id: your-secret-id
-  secret-key: your-secret-key
-  region: ap-guangzhou
-  cluster-id: your-cluster-id
-  channel-name: yejian-channel
-  chaincode-name: yejian_cc
+yejian:
+  minio:
+    endpoint: http://localhost:9000
+    access-key: minioadmin
+    secret-key: minioadmin
+    bucket: yejian
+    presigned-expiry: 60
+  wx:
+    app-id: your-appid
+    app-secret: your-secret
+    mch-id: your-mch-id
+    mch-key: your-mch-key
+    mch-serial-no: your-serial-no
+    api-v3-key: your-v3-key
+    notify-url: https://your-domain.com/api/payment/notify
+    refund-notify-url: https://your-domain.com/api/payment/refund-notify
+    templates:
+      vote-notice: "模板ID-投票通知"
+      repair-status: "模板ID-工单状态变更"
+      payment-remind: "模板ID-缴费提醒"
+  tbaas:
+    secret-id: your-secret-id
+    secret-key: your-secret-key
+    cluster-id: your-cluster-id
+    channel-name: yejian-channel
+    chaincode-name: yejian_cc
+    group-name: yejian-group
 
 # Knife4j 接口文档
 springdoc:
