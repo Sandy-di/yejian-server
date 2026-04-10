@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.yejian</groupId>
+        <artifactId>yejian-server</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>yejian-boot</artifactId>
+    <name>yejian-boot</name>
+    <description>业鉴启动模块</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-domain-identity</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-domain-vote</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-domain-repair</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-domain-finance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-domain-payment</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yejian</groupId>
+            <artifactId>yejian-admin-api</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Starter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Sa-Token -->
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-spring-boot3-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-redis-jackson</artifactId>
+        </dependency>
+
+        <!-- 测试 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>yejian-server</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
