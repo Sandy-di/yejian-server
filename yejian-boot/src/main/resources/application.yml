@@ -84,6 +84,7 @@ yejian:
     mch-key: your-mch-key
     mch-serial-no: your-serial-no
     api-v3-key: your-v3-key
+    private-key-path: /opt/yejian/certs/apiclient_key.pem
     notify-url: https://your-domain.com/api/payment/notify
     refund-notify-url: https://your-domain.com/api/payment/refund-notify
     templates:

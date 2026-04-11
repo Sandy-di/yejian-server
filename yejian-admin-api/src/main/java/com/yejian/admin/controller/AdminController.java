@@ -54,8 +54,7 @@ public class AdminController {
     @Operation(summary = "小区详情")
     @GetMapping("/communities/{id}")
     public R<Community> getCommunity(@PathVariable Long id) {
-        // 简化实现
-        return R.ok();
+        return R.ok(adminService.getCommunity(id));
     }
 
     // ==================== 业主管理 ====================

@@ -176,18 +176,11 @@ public class WxPayService {
 
     /**
      * SHA256withRSA 签名
-     * 注意：实际使用时需从证书文件加载私钥，此处为简化实现
+     * 从 PEM 文件加载商户私钥
      */
     private String signWithPrivateKey(String message) {
-        // TODO: 从 pfx/pem 证书文件加载私钥
-        // 实际部署前需要配置商户私钥
         try {
-            // 这里使用占位实现，生产环境需要从配置加载真实私钥
-            byte[] keyBytes = Base64.getDecoder().decode(props.getMchKey());
-            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
-            KeyFactory kf = KeyFactory.getInstance("RSA");
-            PrivateKey privateKey = kf.generatePrivate(spec);
-
+            PrivateKey privateKey = loadPrivateKey();
             Signature sign = Signature.getInstance("SHA256withRSA");
             sign.initSign(privateKey);
             sign.update(message.getBytes());
@@ -195,6 +188,36 @@ public class WxPayService {
         } catch (Exception e) {
             log.error("微信支付签名异常", e);
             throw new RuntimeException("签名失败", e);
+        }
+    }
+
+    /**
+     * 加载商户私钥（PEM 格式）
+     * 支持两种方式：
+     * 1. 从 privateKeyPath 指定的 PEM 文件加载
+     * 2. 从 mchKey 字段直接读取 Base64 编码的 PKCS8 私钥（兜底）
+     */
+    private PrivateKey loadPrivateKey() throws Exception {
+        String privateKeyPath = props.getPrivateKeyPath();
+
+        if (privateKeyPath != null && !privateKeyPath.isEmpty()) {
+            // 方式1：从 PEM 文件加载
+            String content = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(privateKeyPath)));
+            // 去掉 PEM 头尾和换行
+            String privateKeyPEM = content
+                    .replace("-----BEGIN PRIVATE KEY-----", "")
+                    .replace("-----END PRIVATE KEY-----", "")
+                    .replaceAll("\\s", "");
+            byte[] keyBytes = Base64.getDecoder().decode(privateKeyPEM);
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
+            KeyFactory kf = KeyFactory.getInstance("RSA");
+            return kf.generatePrivate(spec);
+        } else {
+            // 方式2：兜底，从 mchKey 字段直接解码（需配置为 Base64 编码的 PKCS8 格式）
+            byte[] keyBytes = Base64.getDecoder().decode(props.getMchKey());
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
+            KeyFactory kf = KeyFactory.getInstance("RSA");
+            return kf.generatePrivate(spec);
         }
     }
 

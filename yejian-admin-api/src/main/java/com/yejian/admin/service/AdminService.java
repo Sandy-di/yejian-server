@@ -15,12 +15,14 @@ import com.yejian.domain.vote.domain.entity.Vote;
 import com.yejian.domain.vote.infrastructure.persistence.mapper.VoteMapper;
 import com.yejian.domain.finance.domain.entity.FinanceRecord;
 import com.yejian.domain.finance.infrastructure.persistence.mapper.FinanceRecordMapper;
+import com.yejian.domain.payment.domain.entity.Payment;
+import com.yejian.domain.payment.infrastructure.persistence.mapper.PaymentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 /**
  * 后台管理服务
@@ -34,6 +36,7 @@ public class AdminService {
     private final VoteMapper voteMapper;
     private final WorkOrderMapper workOrderMapper;
     private final FinanceRecordMapper financeRecordMapper;
+    private final PaymentMapper paymentMapper;
 
     /**
      * 数据看板统计
@@ -77,25 +80,61 @@ public class AdminService {
         }
         stats.setPendingWorkOrderCount(workOrderMapper.selectCount(orderWrapper));
 
-        // 本月收支
+        // 本月收入 — SQL SUM(amount)
         LambdaQueryWrapper<FinanceRecord> incomeWrapper = new LambdaQueryWrapper<>();
-        incomeWrapper.eq(FinanceRecord::getType, "income").ge(FinanceRecord::getCreatedAt, monthStart);
+        incomeWrapper.eq(FinanceRecord::getType, "income").ge(FinanceRecord::getCreateTime, monthStart);
         if (communityId != null) {
             incomeWrapper.eq(FinanceRecord::getCommunityId, communityId);
         }
-        // 简化统计 — 实际应使用 SQL SUM
-        stats.setIncomeThisMonth(financeRecordMapper.selectCount(incomeWrapper));
+        incomeWrapper.select(FinanceRecord::getAmount);
+        BigDecimal incomeSum = financeRecordMapper.selectList(incomeWrapper)
+                .stream().map(FinanceRecord::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        stats.setIncomeThisMonth(incomeSum.longValue());
 
+        // 本月支出 — SQL SUM(amount)
         LambdaQueryWrapper<FinanceRecord> expenseWrapper = new LambdaQueryWrapper<>();
-        expenseWrapper.eq(FinanceRecord::getType, "expense").ge(FinanceRecord::getCreatedAt, monthStart);
+        expenseWrapper.eq(FinanceRecord::getType, "expense").ge(FinanceRecord::getCreateTime, monthStart);
         if (communityId != null) {
             expenseWrapper.eq(FinanceRecord::getCommunityId, communityId);
         }
-        stats.setExpenseThisMonth(financeRecordMapper.selectCount(expenseWrapper));
+        expenseWrapper.select(FinanceRecord::getAmount);
+        BigDecimal expenseSum = financeRecordMapper.selectList(expenseWrapper)
+                .stream().map(FinanceRecord::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        stats.setExpenseThisMonth(expenseSum.longValue());
 
-        // 缴费率、工单完成率 — 简化计算
-        stats.setPaymentRate(78.5);  // 占位
-        stats.setWorkOrderCompletionRate(85.3);  // 占位
+        // 缴费率 = 已缴费数 / 总缴费数
+        LambdaQueryWrapper<Payment> paidWrapper = new LambdaQueryWrapper<>();
+        paidWrapper.eq(Payment::getStatus, "paid");
+        if (communityId != null) {
+            paidWrapper.eq(Payment::getCommunityId, communityId);
+        }
+        long paidCount = paymentMapper.selectCount(paidWrapper);
+
+        LambdaQueryWrapper<Payment> allPaymentWrapper = new LambdaQueryWrapper<>();
+        if (communityId != null) {
+            allPaymentWrapper.eq(Payment::getCommunityId, communityId);
+        }
+        long totalPaymentCount = paymentMapper.selectCount(allPaymentWrapper);
+        stats.setPaymentRate(totalPaymentCount > 0
+                ? Math.round(paidCount * 10000.0 / totalPaymentCount) / 100.0 : 0.0);
+
+        // 工单完成率 = 已完成数 / 总工单数
+        LambdaQueryWrapper<WorkOrder> completedWrapper = new LambdaQueryWrapper<>();
+        completedWrapper.eq(WorkOrder::getStatus, "completed");
+        if (communityId != null) {
+            completedWrapper.eq(WorkOrder::getCommunityId, communityId);
+        }
+        long completedCount = workOrderMapper.selectCount(completedWrapper);
+
+        LambdaQueryWrapper<WorkOrder> allOrderWrapper = new LambdaQueryWrapper<>();
+        if (communityId != null) {
+            allOrderWrapper.eq(WorkOrder::getCommunityId, communityId);
+        }
+        long totalOrderCount = workOrderMapper.selectCount(allOrderWrapper);
+        stats.setWorkOrderCompletionRate(totalOrderCount > 0
+                ? Math.round(completedCount * 10000.0 / totalOrderCount) / 100.0 : 0.0);
 
         return stats;
     }
@@ -108,10 +147,31 @@ public class AdminService {
     }
 
     /**
+     * 小区详情
+     */
+    public Community getCommunity(Long id) {
+        return communityMapper.selectById(id);
+    }
+
+    /**
      * 创建/更新小区配置
      */
     public Community saveCommunity(CommunityConfigRequest request) {
-        Community community = new Community();
+        Community community;
+        boolean isUpdate = request.getId() != null;
+
+        if (isUpdate) {
+            // 更新：先查询已有记录
+            community = communityMapper.selectById(request.getId());
+            if (community == null) {
+                throw new RuntimeException("小区不存在: id=" + request.getId());
+            }
+        } else {
+            // 新增
+            community = new Community();
+        }
+
+        // 填充字段
         community.setName(request.getName());
         community.setAddress(request.getAddress());
         community.setTotalArea(request.getTotalArea());
@@ -120,10 +180,10 @@ public class AdminService {
         community.setPropertyCompany(request.getPropertyCompany());
         community.setContactPhone(request.getContactPhone());
 
-        if (community.getId() == null) {
-            communityMapper.insert(community);
-        } else {
+        if (isUpdate) {
             communityMapper.updateById(community);
+        } else {
+            communityMapper.insert(community);
         }
         return community;
     }

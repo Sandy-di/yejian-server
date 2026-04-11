@@ -11,6 +11,9 @@ import jakarta.validation.constraints.NotNull;
 @Data
 public class CommunityConfigRequest {
 
+    /** 小区 ID（更新时必传，新增时为空） */
+    private Long id;
+
     /** 小区名称 */
     @NotBlank(message = "小区名称不能为空")
     private String name;

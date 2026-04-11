@@ -30,6 +30,9 @@ public class WxMiniappProperties {
     /** 微信支付 API v3 密钥 */
     private String apiV3Key;
 
+    /** 商户私钥文件路径（PEM 格式） */
+    private String privateKeyPath;
+
     /** 微信支付回调地址 */
     private String notifyUrl;
 
